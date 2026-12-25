@@ -1,0 +1,406 @@
+```html
+<!-- ... existing code ... -->
+      <!-- Admin Mode Toggle -->
+      <button
+        id="adminToggleBtn"
+        type="button"
+        class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold border transition shrink-0"
+      >
+        <img id="adminAvatar" src="" alt="" class="hidden w-5 h-5 rounded-full object-cover" />
+        <span id="adminDot" class="w-2 h-2 rounded-full bg-stone-400"></span>
+        <span id="adminToggleLabel">Admin Login</span>
+      </button>
+    </div>
+<!-- ... existing code ... -->
+      <!-- Admin Notice Banner when Admin Mode is Off -->
+      <div id="adminLockedNotice" class="bg-amberwarm-50 border border-amberwarm-100 text-amberwarm-700 rounded-2xl p-4 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <span>🔒 <strong>Admin access required.</strong> Sign in with Google as the Main Admin to add/remove roommates or change house settings.</span>
+        <button id="bannerGoogleLoginBtn" type="button" class="inline-flex items-center justify-center gap-2 bg-white hover:bg-stone-50 text-stone-800 border border-stone-300 font-semibold text-xs px-3.5 py-2 rounded-xl shadow-sm transition shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          Sign in with Google
+        </button>
+      </div>
+
+      <!-- Swap / Reassign Task Modal -->
+      <div id="swapModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-stone-900/50 backdrop-blur-sm p-0 sm:p-4">
+        <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl border border-stone-200 overflow-hidden max-h-[90vh] flex flex-col">
+          <!-- Modal Header -->
+          <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+            <div>
+              <h3 class="text-base font-bold text-stone-900">Swap or Change Task</h3>
+              <p id="swapModalSubtitle" class="text-xs text-stone-500 mt-0.5">Today</p>
+            </div>
+            <button id="swapModalCloseBtn" type="button" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-600 transition" aria-label="Close">
+              ✕
+            </button>
+          </div>
+
+          <!-- Modal Body -->
+          <div class="p-5 overflow-y-auto space-y-5">
+            <!-- Selected Task Preview -->
+            <div class="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 flex items-center gap-3">
+              <span id="swapTaskIcon" class="text-2xl">🍲</span>
+              <div class="min-w-0 flex-1">
+                <p id="swapTaskTitle" class="text-sm font-bold text-stone-900 truncate">Cooking Food</p>
+                <p class="text-xs text-stone-500">Currently assigned to <strong id="swapCurrentPerson" class="text-stone-800">Ali</strong></p>
+              </div>
+              <span id="swapCurrentBadge" class="hidden text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Changed</span>
+            </div>
+
+            <!-- Mode Toggle: Swap vs Reassign -->
+            <div class="grid grid-cols-2 gap-2 bg-stone-100 p-1 rounded-xl">
+              <button id="swapModeBtn" type="button" class="py-2 text-xs font-semibold rounded-lg bg-white text-stone-900 shadow-sm transition">
+                ⇄ Swap Tasks
+              </button>
+              <button id="reassignModeBtn" type="button" class="py-2 text-xs font-semibold rounded-lg text-stone-600 hover:text-stone-900 transition">
+                → Reassign Person
+              </button>
+            </div>
+
+            <!-- Option A: Swap with another task on the same day -->
+            <div id="swapOptionsPanel" class="space-y-2.5">
+              <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Pick a task to swap with:</p>
+              <div id="swapTaskList" class="space-y-2"></div>
+            </div>
+
+            <!-- Option B: Reassign directly to another roommate -->
+            <div id="reassignOptionsPanel" class="hidden space-y-2.5">
+              <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Pick who will cover this task:</p>
+              <div id="reassignMemberList" class="grid grid-cols-2 gap-2"></div>
+            </div>
+
+            <!-- Undo / Reset & WhatsApp Actions -->
+            <div class="pt-3 border-t border-stone-100 flex flex-col gap-2">
+              <button id="undoSwapBtn" type="button" class="hidden w-full py-2.5 px-4 rounded-xl text-xs font-semibold border border-stone-300 text-stone-700 hover:bg-stone-50 transition">
+                ↺ Reset this task to original rotation
+              </button>
+              <button id="shareSwapWhatsAppBtn" type="button" class="hidden w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center justify-center gap-2">
+                <span>💬 Share Swap Update to WhatsApp</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Signed-In Admin Profile Card -->
+      <div id="adminProfileCard" class="hidden bg-white rounded-2xl p-4 border border-sage-600/30 shadow-sm flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <img id="adminProfilePhoto" src="" alt="Admin" class="w-10 h-10 rounded-full object-cover border border-stone-200 shrink-0" />
+          <div class="min-w-0">
+            <p id="adminProfileName" class="text-sm font-bold text-stone-900 truncate">Admin</p>
+            <p id="adminProfileEmail" class="text-xs text-stone-500 truncate">admin@example.com</p>
+          </div>
+        </div>
+        <button id="signOutBtn" type="button" class="text-xs font-semibold px-3 py-2 rounded-xl border border-stone-200 hover:bg-stone-100 text-stone-700 transition shrink-0">
+          Sign Out
+        </button>
+      </div>
+<!-- ... existing code ... -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithCustomToken,
+      signInAnonymously,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      updateDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    (async function () {
+      const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+      const FULL_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+      const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      // Task definitions
+      const DAILY_TASKS = [
+        { id: 'cook', title: 'Cooking Food', subtitle: 'Prepare the main meal for the house', icon: '🍲', badge: 'Daily', slotOffset: 0 },
+        { id: 'plates', title: 'Cleaning Plates', subtitle: 'Wash dishes, dry, and tidy the sink', icon: '🍽️', badge: 'Daily', slotOffset: 1 },
+        { id: 'dough', title: 'Making the Dough for Bread', subtitle: 'Mix, knead, and prepare dough', icon: '🥣', badge: 'Daily', slotOffset: 2 },
+        { id: 'bread_flat', title: 'Flattening the Bread', subtitle: 'Shape and flatten dough rounds', icon: '🫓', badge: 'Bread Team · 1/2', slotOffset: 3, isBreadTeam: true },
+        { id: 'bread_bake', title: 'Watching / Baking the Bread', subtitle: 'Monitor the oven & bake evenly', icon: '🔥', badge: 'Bread Team · 2/2', slotOffset: 4, isBreadTeam: true },
+      ];
+
+      const TWICE_WEEKLY_TASKS = [
+        { id: 'mop_kitchen', title: 'Brushing / Mopping the Kitchen', subtitle: 'Sweep and mop kitchen floor', icon: '🧹', badge: 'Twice-a-Week', slotOffset: 5 },
+        { id: 'mop_rooms', title: 'Brushing / Mopping the Main Rooms', subtitle: 'Sweep and mop living/common areas', icon: '🧽', badge: 'Twice-a-Week', slotOffset: 6 },
+      ];
+
+      function getTodayISO() {
+        const d = new Date();
+        const year = d.getFullYear();
+        const month = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+      }
+
+      const DEFAULT_STATE = {
+        houseName: 'Our Shared Home',
+        members: ['Ali', 'Sara', 'Omar', 'Lina'],
+        startDate: getTodayISO(),
+        twiceWeeklyDays: [1, 4], // Monday (1) and Thursday (4)
+        completions: {}, // { 'YYYY-MM-DD': { taskId: true } }
+        overrides: {}, // { 'YYYY-MM-DD': { taskId: { person, type: 'swapped'|'reassigned', originalPerson, swappedWithTaskId? } } }
+        adminEmail: null,
+        adminName: null,
+        adminPhoto: null,
+      };
+
+      let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      let currentUser = null;
+      let isAdmin = false;
+      let activeTab = 'today';
+      let swapModalContext = null; // { dateISO, taskId, lastSwapMessage }
+
+      // -------------------- Task Assignment & Override Helpers --------------------
+      function getDaysBetween(startISO, targetISO) {
+        const s = new Date(startISO + 'T00:00:00');
+        const t = new Date(targetISO + 'T00:00:00');
+        return Math.floor((t - s) / 86400000);
+      }
+
+      function getTasksForDate(dateISO) {
+        const d = new Date(dateISO + 'T00:00:00');
+        const dow = d.getDay();
+        const tasks = [...DAILY_TASKS];
+        if (state.twiceWeeklyDays.includes(dow)) {
+          tasks.push(...TWICE_WEEKLY_TASKS);
+        }
+        return tasks;
+      }
+
+      function getBaseAssignmentsForDate(dateISO) {
+        const members = state.members;
+        const dayIndex = getDaysBetween(state.startDate, dateISO);
+        const tasks = getTasksForDate(dateISO);
+        const result = {};
+        if (!members.length) return result;
+        tasks.forEach((task) => {
+          const idx = ((dayIndex + task.slotOffset) % members.length + members.length) % members.length;
+          result[task.id] = members[idx];
+        });
+        return result;
+      }
+
+      function getAssignmentsForDate(dateISO) {
+        const base = getBaseAssignmentsForDate(dateISO);
+        const dateOverrides = (state.overrides && state.overrides[dateISO]) || {};
+        const assignments = {};
+        Object.keys(base).forEach((taskId) => {
+          const ov = dateOverrides[taskId];
+          if (ov && ov.person) {
+            assignments[taskId] = {
+              person: ov.person,
+              originalPerson: ov.originalPerson || base[taskId],
+              isOverridden: true,
+              type: ov.type || 'reassigned',
+              swappedWithTaskId: ov.swappedWithTaskId || null,
+            };
+          } else {
+            assignments[taskId] = {
+              person: base[taskId],
+              originalPerson: base[taskId],
+              isOverridden: false,
+              type: null,
+              swappedWithTaskId: null,
+            };
+          }
+        });
+        return assignments;
+      }
+
+      function saveLocalFallback() {
+        try {
+          localStorage.setItem('household_chore_state_v2', JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage quota errors
+        }
+      }
+
+      function loadLocalFallback() {
+        try {
+          const raw = localStorage.getItem('household_chore_state_v2');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            state = {
+              ...DEFAULT_STATE,
+              ...parsed,
+              members: Array.isArray(parsed.members) && parsed.members.length >= 2 ? parsed.members : DEFAULT_STATE.members,
+              twiceWeeklyDays: Array.isArray(parsed.twiceWeeklyDays) ? parsed.twiceWeeklyDays : [1, 4],
+              completions: parsed.completions || {},
+              overrides: parsed.overrides || {},
+            };
+          }
+        } catch (e) {
+          // Ignore parse errors
+        }
+      }
+
+      loadLocalFallback();
+        // Subscribe to real-time Firestore house document
+        onSnapshot(
+          houseDocRef,
+          (snap) => {
+            if (snap.exists()) {
+              const data = snap.data();
+              state = {
+                ...DEFAULT_STATE,
+                ...data,
+                members: Array.isArray(data.members) && data.members.length >= 2 ? data.members : DEFAULT_STATE.members,
+                twiceWeeklyDays: Array.isArray(data.twiceWeeklyDays) ? data.twiceWeeklyDays : [1, 4],
+                completions: data.completions || {},
+                overrides: data.overrides || {},
+              };
+              saveLocalFallback();
+              evaluateAdminStatus();
+              renderAll();
+            } else {
+              // Initialize default house doc on first load
+              if (auth.currentUser) {
+                setDoc(houseDocRef, state).catch((e) => console.error('Init house doc error:', e));
+              }
+            }
+          },
+          (error) => {
+            console.error('Firestore listener error:', error);
+            showToast('Unable to sync live updates.');
+          }
+        );
+      }
+
+      function evaluateAdminStatus() {
+        const isGoogleUser = Boolean(currentUser && !currentUser.isAnonymous && currentUser.email);
+        if (isGoogleUser && state.adminEmail && currentUser.email.toLowerCase() === state.adminEmail.toLowerCase()) {
+          isAdmin = true;
+        } else {
+          isAdmin = false;
+        }
+      }
+
+      async function saveState(partial) {
+        saveLocalFallback();
+        if (!db || !houseDocRef || !auth?.currentUser) return;
+        try {
+          await setDoc(houseDocRef, partial || state, { merge: true });
+        } catch (err) {
+          console.error('Save error:', err);
+          showToast('Saved locally. Cloud sync unavailable.');
+        }
+      }
+
+      // -------------------- Swap / Reassign Modal Logic --------------------
+      function formatDateLabel(dateISO) {
+        const d = new Date(dateISO + 'T00:00:00');
+        if (dateISO === getTodayISO()) return `Today · ${FULL_DAY_NAMES[d.getDay()]}, ${MONTH_NAMES[d.getMonth()]} ${d.getDate()}`;
+        return `${FULL_DAY_NAMES[d.getDay()]}, ${MONTH_NAMES[d.getMonth()]} ${d.getDate()}`;
+      }
+
+      function openSwapModal(dateISO, taskId) {
+        const tasks = getTasksForDate(dateISO);
+        const task = tasks.find((t) => t.id === taskId);
+        if (!task) return;
+
+        const assignments = getAssignmentsForDate(dateISO);
+        const current = assignments[taskId];
+
+        swapModalContext = { dateISO, taskId, lastSwapMessage: '' };
+
+        document.getElementById('swapModalSubtitle').textContent = formatDateLabel(dateISO);
+        document.getElementById('swapTaskIcon').textContent = task.icon;
+        document.getElementById('swapTaskTitle').textContent = task.title;
+        document.getElementById('swapCurrentPerson').textContent = current.person;
+
+        const currentBadge = document.getElementById('swapCurrentBadge');
+        const undoBtn = document.getElementById('undoSwapBtn');
+        const waBtn = document.getElementById('shareSwapWhatsAppBtn');
+
+        if (current.isOverridden) {
+          currentBadge.textContent = current.type === 'swapped' ? 'Swapped' : 'Changed';
+          currentBadge.classList.remove('hidden');
+          undoBtn.classList.remove('hidden');
+        } else {
+          currentBadge.classList.add('hidden');
+          undoBtn.classList.add('hidden');
+        }
+        waBtn.classList.add('hidden');
+
+        // Build list of other tasks on the same day for swapping
+        const swapList = document.getElementById('swapTaskList');
+        swapList.innerHTML = '';
+        tasks.forEach((otherTask) => {
+          if (otherTask.id === taskId) return;
+          const otherAssign = assignments[otherTask.id];
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'w-full text-left p-3 rounded-xl border border-stone-200 hover:border-sage-600 hover:bg-sage-50/40 transition flex items-center justify-between gap-2';
+          btn.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-lg shrink-0">${otherTask.icon}</span>
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-stone-800 truncate">${otherTask.title}</p>
+                <p class="text-[11px] text-stone-500">Assigned to <strong class="text-stone-700">${otherAssign.person}</strong></p>
+              </div>
+            </div>
+            <span class="text-xs font-semibold text-sage-700 shrink-0">⇄ Swap</span>
+          `;
+          btn.addEventListener('click', () => performTaskSwap(dateISO, taskId, otherTask.id));
+          swapList.appendChild(btn);
+        });
+
+        // Build list of roommates for direct reassignment
+        const reassignList = document.getElementById('reassignMemberList');
+        reassignList.innerHTML = '';
+        state.members.forEach((member) => {
+          const isCurrent = member === current.person;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.disabled = isCurrent;
+          btn.className = isCurrent
+            ? 'p-2.5 rounded-xl border border-stone-200 bg-stone-100 text-stone-400 text-xs font-semibold cursor-not-allowed'
+            : 'p-2.5 rounded-xl border border-stone-200 hover:border-sage-600 hover:bg-sage-50 text-stone-800 text-xs font-semibold transition';
+          btn.textContent = isCurrent ? `${member} (Current)` : `→ ${member}`;
+          if (!isCurrent) {
+            btn.addEventListener('click', () => performTaskReassign(dateISO, taskId, member));
+          }
+          reassignList.appendChild(btn);
+        });
+
+        setSwapModalMode('swap');
+        document.getElementById('swapModal').classList.remove('hidden');
+      }
+
+      function closeSwapModal() {
+        document.getElementById('swapModal').classList.add('hidden');
+        swapModalContext = null;
+      }
+
+      function setSwapModalMode(mode) {
+        const isSwap = mode === 'swap';
+        document.getElementById('swapOptionsPanel').classList.toggle('hidden', !isSwap);
+        document.getElementById('reassignOptionsPanel').classList.toggle('hidden', isSwap);
+        document.getElementById('swapModeBtn').className = isSwap
+          ? 'py-2 text-xs font-semibold rounded-lg bg-white text-stone-900 shadow-sm transition'
+          : 'py-2 text-xs font-semibold rounded-lg text-stone-600 hover:text-stone-900 transition';
+        document.getElementById('reassignModeBtn').className = !isSwap
+          ? 'py-2 text-xs font-semibold rounded-lg bg-white text-stone-900 shadow-sm transition'
+          : 'py-2 text-xs font-semibold rounded-lg text-stone-600 hover:text-stone-900 transition';
+      }
+
+      function performTaskSwap(dateISO, taskAId, taskBId) {
+        const tasks = getTasksForDate(dateISO);
+        const taskA = tasks.find((t) => t.id === taskAId);
+        const taskB = tasks.find((t) => t.id === taskBId);
+        const assignments = getAssignmentsForDate(dateISO);
+        const personA = assignments[taskAId].person;
+        const personB = assignments[taskBId].person;
+        const base = getBaseAssignmentsForDate(dateISO);
+
+    
