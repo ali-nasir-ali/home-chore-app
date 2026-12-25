@@ -1,0 +1,2035 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChoreShare — Household Chore Rotation</title>
+  <style>
+    /* ==================== CSS Variables & Reset ==================== */
+    :root {
+      --bg: #f6f5f1;
+      --surface: #ffffff;
+      --surface-soft: #faf9f6;
+      --surface-muted: #eeece6;
+      --border: #e3e0d8;
+      --border-strong: #cfc9bd;
+      --text: #1c1917;
+      --text-secondary: #57534e;
+      --text-muted: #78716c;
+
+      --sage-50: #eff5f1;
+      --sage-100: #dce8e0;
+      --sage-600: #3d6b4f;
+      --sage-700: #2f553e;
+
+      --amber-50: #fef8ec;
+      --amber-100: #fdedcb;
+      --amber-700: #9a600e;
+      --amber-800: #7c4d0c;
+
+      --whatsapp: #16a34a;
+      --whatsapp-hover: #15803d;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 18px;
+      --radius-xl: 24px;
+      --radius-full: 9999px;
+
+      --shadow-sm: 0 1px 2px rgba(28, 25, 23, 0.05);
+      --shadow-md: 0 4px 14px rgba(28, 25, 23, 0.07);
+      --shadow-lg: 0 16px 40px rgba(28, 25, 23, 0.16);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      color: var(--text);
+      padding-bottom: 48px;
+    }
+
+    button, input {
+      font-family: inherit;
+      font-size: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==================== Layout ==================== */
+    .container {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* ==================== Header ==================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-md);
+      background: var(--sage-600);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .admin-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .admin-btn:hover {
+      background: var(--surface-muted);
+    }
+
+    .admin-btn.is-admin {
+      border-color: var(--sage-600);
+      background: var(--sage-50);
+      color: var(--sage-700);
+    }
+
+    .admin-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: var(--radius-full);
+      background: #a8a29e;
+      flex-shrink: 0;
+    }
+
+    .admin-avatar {
+      width: 20px;
+      height: 20px;
+      border-radius: var(--radius-full);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+
+    /* ==================== Tabs ==================== */
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      padding-bottom: 12px;
+    }
+
+    .tab-btn {
+      padding: 9px 10px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--surface-muted);
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn.active {
+      background: var(--sage-600);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* ==================== Main Content ==================== */
+    .main-content {
+      padding-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .section-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* ==================== Progress Bar ==================== */
+    .progress-card {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--surface-muted);
+      border-radius: var(--radius-full);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--sage-600);
+      border-radius: var(--radius-full);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    /* ==================== Task Cards ==================== */
+    .task-group-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .task-card.is-bread {
+      border-left: 4px solid var(--amber-700);
+    }
+
+    .task-card.is-done {
+      background: var(--surface-soft);
+      opacity: 0.8;
+    }
+
+    .task-card.is-done .task-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .task-checkbox {
+      width: 22px;
+      height: 22px;
+      margin-top: 2px;
+      accent-color: var(--sage-600);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .task-icon {
+      font-size: 24px;
+      line-height: 1;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .task-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .task-top-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .task-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .task-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .task-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .assignee-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      background: var(--sage-50);
+      color: var(--sage-700);
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid var(--sage-100);
+    }
+
+    .assignee-pill.is-overridden {
+      background: var(--amber-50);
+      color: var(--amber-800);
+      border-color: var(--amber-100);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: var(--radius-full);
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-daily {
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+    }
+
+    .badge-bread {
+      background: var(--amber-100);
+      color: var(--amber-800);
+    }
+
+    .badge-twice {
+      background: #e0f2fe;
+      color: #075985;
+    }
+
+    .badge-swapped {
+      background: var(--amber-100);
+      color: var(--amber-800);
+    }
+
+    /* ==================== Buttons ==================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 600;
+      transition: background 0.15s ease, transform 0.05s ease, border-color 0.15s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-primary {
+      background: var(--sage-600);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--sage-700);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-soft);
+    }
+
+    .btn-whatsapp {
+      background: var(--whatsapp);
+      color: #ffffff;
+    }
+
+    .btn-whatsapp:hover {
+      background: var(--whatsapp-hover);
+    }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid var(--danger-border);
+    }
+
+    .btn-danger:hover {
+      background: #fee2e2;
+    }
+
+    .btn-swap {
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sage-700);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .btn-swap:hover {
+      border-color: var(--sage-600);
+      background: var(--sage-50);
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .actions-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+
+    /* ==================== 7-Day Schedule ==================== */
+    .day-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .day-card-header {
+      padding: 12px 16px;
+      background: var(--surface-soft);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .day-card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .day-card-rows {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .schedule-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--surface-muted);
+    }
+
+    .schedule-row:last-child {
+      border-bottom: none;
+    }
+
+    .schedule-task {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .schedule-task-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .schedule-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ==================== Admin Panel ==================== */
+    .banner-warning {
+      background: var(--amber-50);
+      border: 1px solid var(--amber-100);
+      color: var(--amber-800);
+      border-radius: var(--radius-lg);
+      padding: 14px 16px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    @media (min-width: 560px) {
+      .banner-warning {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .profile-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-color: rgba(61, 107, 79, 0.35);
+    }
+
+    .profile-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .profile-photo {
+      width: 42px;
+      height: 42px;
+      border-radius: var(--radius-full);
+      object-fit: cover;
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .profile-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .profile-email {
+      font-size: 12px;
+      color: var(--text-muted);
+      word-break: break-all;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--sage-600);
+      box-shadow: 0 0 0 3px var(--sage-100);
+    }
+
+    .member-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .member-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .member-name {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .member-index {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-full);
+      background: var(--sage-100);
+      color: var(--sage-700);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .day-toggle {
+      padding: 8px 4px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+
+    .day-toggle.selected {
+      background: var(--sage-600);
+      border-color: var(--sage-600);
+      color: #ffffff;
+    }
+
+    /* ==================== Modals ==================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(28, 25, 23, 0.52);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+
+    @media (min-width: 560px) {
+      .modal-backdrop {
+        align-items: center;
+        padding: 16px;
+      }
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 90vh;
+      background: var(--surface);
+      border-radius: 22px 22px 0 0;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (min-width: 560px) {
+      .modal-sheet {
+        border-radius: 22px;
+      }
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-full);
+      background: var(--surface-muted);
+      color: var(--text-secondary);
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-body {
+      padding: 18px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .selected-task-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: var(--surface-muted);
+      padding: 4px;
+      border-radius: var(--radius-md);
+    }
+
+    .mode-btn {
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .mode-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .option-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .option-card {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+
+    .option-card:hover:not(:disabled) {
+      border-color: var(--sage-600);
+      background: var(--sage-50);
+    }
+
+    .option-member-btn {
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+
+    .option-member-btn:hover:not(:disabled) {
+      border-color: var(--sage-600);
+      background: var(--sage-50);
+    }
+
+    /* ==================== Toast ==================== */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: #1c1917;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: var(--radius-full);
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+
+    .helper-text {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <!-- Sticky Header -->
+  <header class="app-header">
+    <div class="container">
+      <div class="header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">🏠</div>
+          <div class="brand-text">
+            <h1 id="headerHouseName" class="brand-title">ChoreShare</h1>
+            <p id="headerSubtitle" class="brand-subtitle">Loading household...</p>
+          </div>
+        </div>
+
+        <button id="adminToggleBtn" type="button" class="admin-btn">
+          <img id="adminAvatar" class="admin-avatar hidden" src="" alt="" />
+          <span id="adminDot" class="admin-dot"></span>
+          <span id="adminToggleLabel">Admin Login</span>
+        </button>
+      </div>
+
+      <nav class="tabs-bar" aria-label="Primary navigation">
+        <button id="tabToday" type="button" class="tab-btn active">Today</button>
+        <button id="tabSchedule" type="button" class="tab-btn">7-Day Schedule</button>
+        <button id="tabAdmin" type="button" class="tab-btn">Members &amp; Admin</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="container main-content">
+    <!-- ==================== TODAY VIEW ==================== -->
+    <section id="viewToday" class="panel">
+      <div class="card progress-card">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">Today's Chores</h2>
+            <p id="todayDateLabel" class="section-subtitle"></p>
+          </div>
+          <span id="todayProgressText" class="badge badge-daily">0 / 0 Done</span>
+        </div>
+        <div class="progress-track">
+          <div id="todayProgressFill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div id="todayTasksContainer" class="task-list"></div>
+
+      <div class="actions-row">
+        <button id="shareTodayWaBtn" type="button" class="btn btn-whatsapp">
+          💬 Share Today to WhatsApp
+        </button>
+        <button id="copyTodayBtn" type="button" class="btn btn-secondary">
+          📋 Copy Today's List
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 7-DAY SCHEDULE VIEW ==================== -->
+    <section id="viewSchedule" class="panel hidden">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">7-Day Rotation Schedule</h2>
+          <p class="section-subtitle">Fair round-robin — everyone rotates before repeating. Tap Swap to trade tasks.</p>
+        </div>
+      </div>
+
+      <div class="actions-row">
+        <button id="shareWeekWaBtn" type="button" class="btn btn-whatsapp">
+          💬 Share Week to WhatsApp
+        </button>
+        <button id="copyWeekBtn" type="button" class="btn btn-secondary">
+          📋 Copy Weekly List
+        </button>
+      </div>
+
+      <div id="scheduleContainer" class="task-list"></div>
+    </section>
+
+    <!-- ==================== MEMBERS & ADMIN VIEW ==================== -->
+    <section id="viewAdmin" class="panel hidden">
+      <!-- Locked Banner -->
+      <div id="adminLockedNotice" class="banner-warning">
+        <span>🔒 <strong>Admin access required.</strong> Sign in with Google as the Main Admin to add/remove roommates, rename the house, or change cleaning days.</span>
+        <button id="bannerGoogleLoginBtn" type="button" class="btn btn-secondary btn-sm">
+          Sign in with Google
+        </button>
+      </div>
+
+      <!-- Signed-in Profile Card -->
+      <div id="adminProfileCard" class="card profile-card hidden">
+        <div class="profile-info">
+          <img id="adminProfilePhoto" class="profile-photo" src="" alt="Admin" />
+          <div class="brand-text">
+            <p id="adminProfileName" class="profile-name">Main Admin</p>
+            <p id="adminProfileEmail" class="profile-email"></p>
+          </div>
+        </div>
+        <button id="signOutBtn" type="button" class="btn btn-secondary btn-sm">Sign Out</button>
+      </div>
+
+      <!-- Share House Link -->
+      <div class="card form-group">
+        <span class="form-label">Shareable House Link (for WhatsApp Group)</span>
+        <p class="helper-text">Pin this link in your WhatsApp group description so roommates can always view today's tasks and swap when needed.</p>
+        <div class="input-row">
+          <button id="copyLinkBtn" type="button" class="btn btn-secondary btn-full">🔗 Copy House Link</button>
+        </div>
+      </div>
+
+      <!-- House Settings -->
+      <div class="card form-group">
+        <label for="houseNameInput" class="form-label">House Name</label>
+        <input id="houseNameInput" type="text" class="text-input" placeholder="e.g. ChoreShare — Milan House" />
+      </div>
+
+      <!-- Roommates -->
+      <div class="card">
+        <div class="section-header">
+          <span class="form-label">Roommates</span>
+          <span id="memberCountBadge" class="badge badge-daily">0 members</span>
+        </div>
+
+        <form id="addMemberForm" class="input-row" style="margin-top: 10px;">
+          <input id="newMemberInput" type="text" class="text-input" placeholder="Add roommate name..." maxlength="30" />
+          <button id="addMemberBtn" type="submit" class="btn btn-primary">Add</button>
+        </form>
+
+        <div id="memberList" class="member-list"></div>
+      </div>
+
+      <!-- Twice-a-week cleaning days -->
+      <div class="card">
+        <span class="form-label">Twice-a-Week Cleaning Days</span>
+        <p class="helper-text" style="margin-top: 4px;">Brushing/mopping kitchen and main rooms will appear on the selected days.</p>
+        <div id="daysGrid" class="days-grid"></div>
+      </div>
+
+      <!-- Rotation Controls -->
+      <div class="card">
+        <span class="form-label">Rotation Controls</span>
+        <div class="actions-row" style="margin-top: 10px;">
+          <button id="shuffleRotationBtn" type="button" class="btn btn-secondary">🔀 Shuffle Order</button>
+          <button id="resetRotationBtn" type="button" class="btn btn-danger">↺ Reset Cycle to Today</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== SWAP / REASSIGN MODAL ==================== -->
+  <div id="swapModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="swapModalTitle">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div>
+          <h3 id="swapModalTitle" class="modal-title">Swap or Change Task</h3>
+          <p id="swapModalSubtitle" class="modal-subtitle"></p>
+        </div>
+        <button id="swapModalCloseBtn" type="button" class="modal-close" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="selected-task-box">
+          <span id="swapTaskIcon" style="font-size: 26px;">🍲</span>
+          <div style="flex: 1; min-width: 0;">
+            <p id="swapTaskTitle" style="font-size: 14px; font-weight: 700;"></p>
+            <p style="font-size: 12px; color: var(--text-muted);">
+              Currently assigned to <strong id="swapCurrentPerson" style="color: var(--text);"></strong>
+            </p>
+          </div>
+          <span id="swapCurrentBadge" class="badge badge-swapped hidden">Changed</span>
+        </div>
+
+        <div class="mode-switch">
+          <button id="swapModeBtn" type="button" class="mode-btn active">⇄ Swap Tasks</button>
+          <button id="reassignModeBtn" type="button" class="mode-btn">→ Reassign Person</button>
+        </div>
+
+        <div id="swapOptionsPanel" class="option-list">
+          <span class="form-label">Pick a task to swap with:</span>
+          <div id="swapTaskList" class="option-list"></div>
+        </div>
+
+        <div id="reassignOptionsPanel" class="option-list hidden">
+          <span class="form-label">Pick who will cover this task:</span>
+          <div id="reassignMemberList" class="option-grid"></div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border);">
+          <button id="undoSwapBtn" type="button" class="btn btn-secondary btn-full hidden">
+            ↺ Reset this task to original rotation
+          </button>
+          <button id="shareSwapWhatsAppBtn" type="button" class="btn btn-whatsapp btn-full hidden">
+            💬 Share Swap Update to WhatsApp
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== CONFIRM MODAL ==================== -->
+  <div id="confirmModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="confirmTitle" class="modal-title">Confirm Action</h3>
+        <button id="confirmCloseBtn" type="button" class="modal-close" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmMessage" style="font-size: 14px; color: var(--text-secondary);"></p>
+        <div class="actions-row">
+          <button id="confirmCancelBtn" type="button" class="btn btn-secondary">Cancel</button>
+          <button id="confirmOkBtn" type="button" class="btn btn-danger">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithCustomToken,
+      signInAnonymously,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const FULL_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    // Daily tasks — Bread Team has 2 distinct slots
+    const DAILY_TASKS = [
+      { id: 'cook', title: 'Cooking Food', subtitle: 'Prepare the main meal for the house', icon: '🍲', badge: 'Daily', badgeClass: 'badge-daily', slotOffset: 0 },
+      { id: 'plates', title: 'Cleaning Plates', subtitle: 'Wash dishes, dry, and tidy the sink', icon: '🍽️', badge: 'Daily', badgeClass: 'badge-daily', slotOffset: 1 },
+      { id: 'dough', title: 'Making Bread Dough', subtitle: 'Mix, knead, and prepare dough', icon: '🥣', badge: 'Daily', badgeClass: 'badge-daily', slotOffset: 2 },
+      { id: 'bread_flat', title: 'Flattening Bread', subtitle: 'Shape and flatten dough rounds', icon: '🫓', badge: 'Bread Team 1/2', badgeClass: 'badge-bread', slotOffset: 3, isBreadTeam: true },
+      { id: 'bread_bake', title: 'Baking Bread', subtitle: 'Watch the oven & bake evenly', icon: '🔥', badge: 'Bread Team 2/2', badgeClass: 'badge-bread', slotOffset: 4, isBreadTeam: true },
+    ];
+
+    const TWICE_WEEKLY_TASKS = [
+      { id: 'mop_kitchen', title: 'Brushing / Mopping Kitchen', subtitle: 'Sweep and mop kitchen floor', icon: '🧹', badge: 'Twice-a-Week', badgeClass: 'badge-twice', slotOffset: 5 },
+      { id: 'mop_rooms', title: 'Brushing / Mopping Main Rooms', subtitle: 'Sweep and mop living & common areas', icon: '🧽', badge: 'Twice-a-Week', badgeClass: 'badge-twice', slotOffset: 6 },
+    ];
+
+    function getTodayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getDateISOOffset(daysAhead) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysAhead);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatDateLabel(dateISO) {
+      const d = new Date(dateISO + 'T00:00:00');
+      if (dateISO === getTodayISO()) {
+        return `Today · ${FULL_DAY_NAMES[d.getDay()]}, ${MONTH_NAMES[d.getMonth()]} ${d.getDate()}`;
+      }
+      return `${FULL_DAY_NAMES[d.getDay()]}, ${MONTH_NAMES[d.getMonth()]} ${d.getDate()}`;
+    }
+
+    const DEFAULT_STATE = {
+      houseName: 'ChoreShare',
+      members: ['Ali', 'Sara', 'Omar', 'Lina'],
+      startDate: getTodayISO(),
+      twiceWeeklyDays: [1, 4], // Mon & Thu
+      completions: {},
+      overrides: {},
+      adminEmail: null,
+      adminName: null,
+      adminPhoto: null,
+    };
+
+    let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    let currentUser = null;
+    let isAdmin = false;
+    let activeTab = 'today';
+    let swapModalContext = null;
+    let confirmCallback = null;
+    let toastTimer = null;
+
+    // Firebase Setup (uses environment config when available, localStorage fallback otherwise)
+    let app = null;
+    let auth = null;
+    let db = null;
+    let houseDocRef = null;
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'choreshare-default';
+
+    // Read house ID from URL query or hash so WhatsApp links share the same household
+    const urlParams = new URLSearchParams(window.location.search);
+    const houseId = urlParams.get('house') || 'main-house';
+
+    // -------------------- Local Storage Fallback --------------------
+    function saveLocalFallback() {
+      try {
+        localStorage.setItem(`choreshare_state_${houseId}`, JSON.stringify(state));
+      } catch (e) {
+        // Ignore storage errors
+      }
+    }
+
+    function loadLocalFallback() {
+      try {
+        const raw = localStorage.getItem(`choreshare_state_${houseId}`);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        state = {
+          ...DEFAULT_STATE,
+          ...parsed,
+          members: Array.isArray(parsed.members) && parsed.members.length >= 2 ? parsed.members : DEFAULT_STATE.members,
+          twiceWeeklyDays: Array.isArray(parsed.twiceWeeklyDays) ? parsed.twiceWeeklyDays : [1, 4],
+          completions: parsed.completions || {},
+          overrides: parsed.overrides || {},
+        };
+      } catch (e) {
+        // Ignore parse errors
+      }
+    }
+
+    loadLocalFallback();
+
+    async function initFirebase() {
+      if (typeof __firebase_config === 'undefined') {
+        // Running standalone without Firebase config: allow local fallback mode
+        renderAll();
+        return;
+      }
+      try {
+        const firebaseConfig = typeof __firebase_config === 'string'
+          ? JSON.parse(__firebase_config)
+          : __firebase_config;
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+        houseDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'houses', houseId);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          evaluateAdminStatus();
+          renderAll();
+        });
+
+        onSnapshot(
+          houseDocRef,
+          (snap) => {
+            if (snap.exists()) {
+              const data = snap.data();
+              state = {
+                ...DEFAULT_STATE,
+                ...data,
+                members: Array.isArray(data.members) && data.members.length >= 2 ? data.members : DEFAULT_STATE.members,
+                twiceWeeklyDays: Array.isArray(data.twiceWeeklyDays) ? data.twiceWeeklyDays : [1, 4],
+                completions: data.completions || {},
+                overrides: data.overrides || {},
+              };
+              saveLocalFallback();
+              evaluateAdminStatus();
+              renderAll();
+            } else if (auth.currentUser) {
+              setDoc(houseDocRef, state).catch(() => {});
+            }
+          },
+          () => {
+            showToast('Offline mode: showing saved schedule.');
+          }
+        );
+      } catch (err) {
+        console.error('Firebase init error:', err);
+        renderAll();
+      }
+    }
+
+    function evaluateAdminStatus() {
+      const isGoogleUser = Boolean(currentUser && !currentUser.isAnonymous && currentUser.email);
+      if (isGoogleUser && state.adminEmail && currentUser.email.toLowerCase() === state.adminEmail.toLowerCase()) {
+        isAdmin = true;
+      } else {
+        isAdmin = false;
+      }
+    }
+
+    async function saveState(partial) {
+      saveLocalFallback();
+      if (!db || !houseDocRef || !auth?.currentUser) return;
+      try {
+        await setDoc(houseDocRef, partial || state, { merge: true });
+      } catch (err) {
+        showToast('Saved locally. Cloud sync unavailable.');
+      }
+    }
+
+    // -------------------- Strict Round-Robin Rotation --------------------
+    function getDaysBetween(startISO, targetISO) {
+      const s = new Date(startISO + 'T00:00:00');
+      const t = new Date(targetISO + 'T00:00:00');
+      return Math.floor((t - s) / 86400000);
+    }
+
+    function getTasksForDate(dateISO) {
+      const d = new Date(dateISO + 'T00:00:00');
+      const dow = d.getDay();
+      const tasks = [...DAILY_TASKS];
+      if (state.twiceWeeklyDays.includes(dow)) {
+        tasks.push(...TWICE_WEEKLY_TASKS);
+      }
+      return tasks;
+    }
+
+    function getBaseAssignmentsForDate(dateISO) {
+      const members = state.members;
+      const dayIndex = getDaysBetween(state.startDate, dateISO);
+      const tasks = getTasksForDate(dateISO);
+      const result = {};
+      if (!members.length) return result;
+      tasks.forEach((task) => {
+        const idx = ((dayIndex + task.slotOffset) % members.length + members.length) % members.length;
+        result[task.id] = members[idx];
+      });
+      return result;
+    }
+
+    function getAssignmentsForDate(dateISO) {
+      const base = getBaseAssignmentsForDate(dateISO);
+      const dateOverrides = (state.overrides && state.overrides[dateISO]) || {};
+      const assignments = {};
+      Object.keys(base).forEach((taskId) => {
+        const ov = dateOverrides[taskId];
+        if (ov && ov.person) {
+          assignments[taskId] = {
+            person: ov.person,
+            originalPerson: ov.originalPerson || base[taskId],
+            isOverridden: true,
+            type: ov.type || 'reassigned',
+            swappedWithTaskId: ov.swappedWithTaskId || null,
+          };
+        } else {
+          assignments[taskId] = {
+            person: base[taskId],
+            originalPerson: base[taskId],
+            isOverridden: false,
+            type: null,
+            swappedWithTaskId: null,
+          };
+        }
+      });
+      return assignments;
+    }
+
+    // -------------------- Toast & Confirm --------------------
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function openConfirm(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      confirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirm() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    function copyTextToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Copied to clipboard!');
+      } catch (e) {
+        showToast('Could not copy automatically.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // -------------------- WhatsApp Helpers --------------------
+    function buildDailyWhatsAppText(dateISO) {
+      const tasks = getTasksForDate(dateISO);
+      const assignments = getAssignmentsForDate(dateISO);
+      const lines = [`🏠 *${state.houseName} — ${formatDateLabel(dateISO)}*`, ''];
+      tasks.forEach((task) => {
+        const info = assignments[task.id];
+        const tag = info.isOverridden ? ` _(${info.type === 'swapped' ? 'Swapped' : 'Changed'})_` : '';
+        lines.push(`${task.icon} *${task.title}:* ${info.person}${tag}`);
+      });
+      return lines.join('\n');
+    }
+
+    function buildWeeklyWhatsAppText() {
+      const lines = [`📅 *${state.houseName} — 7-Day Chore Schedule*`, ''];
+      for (let i = 0; i < 7; i++) {
+        const iso = getDateISOOffset(i);
+        const d = new Date(iso + 'T00:00:00');
+        const tasks = getTasksForDate(iso);
+        const assignments = getAssignmentsForDate(iso);
+        lines.push(`*${FULL_DAY_NAMES[d.getDay()]} (${MONTH_NAMES[d.getMonth()]} ${d.getDate()})*`);
+        tasks.forEach((task) => {
+          const info = assignments[task.id];
+          const tag = info.isOverridden ? ` _(${info.type === 'swapped' ? 'Swapped' : 'Changed'})_` : '';
+          lines.push(`  • ${task.title}: ${info.person}${tag}`);
+        });
+        lines.push('');
+      }
+      return lines.join('\n').trim();
+    }
+
+    // -------------------- Swap / Reassign Modal --------------------
+    function openSwapModal(dateISO, taskId) {
+      const tasks = getTasksForDate(dateISO);
+      const task = tasks.find((t) => t.id === taskId);
+      if (!task) return;
+
+      const assignments = getAssignmentsForDate(dateISO);
+      const current = assignments[taskId];
+
+      swapModalContext = { dateISO, taskId, lastSwapMessage: '' };
+
+      document.getElementById('swapModalSubtitle').textContent = formatDateLabel(dateISO);
+      document.getElementById('swapTaskIcon').textContent = task.icon;
+      document.getElementById('swapTaskTitle').textContent = task.title;
+      document.getElementById('swapCurrentPerson').textContent = current.person;
+
+      const badge = document.getElementById('swapCurrentBadge');
+      const undoBtn = document.getElementById('undoSwapBtn');
+      const waBtn = document.getElementById('shareSwapWhatsAppBtn');
+
+      if (current.isOverridden) {
+        badge.textContent = current.type === 'swapped' ? 'Swapped' : 'Changed';
+        badge.classList.remove('hidden');
+        undoBtn.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+        undoBtn.classList.add('hidden');
+      }
+      waBtn.classList.add('hidden');
+
+      const swapList = document.getElementById('swapTaskList');
+      swapList.innerHTML = '';
+      tasks.forEach((other) => {
+        if (other.id === taskId) return;
+        const otherInfo = assignments[other.id];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'option-card';
+        btn.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+            <span style="font-size:20px;">${other.icon}</span>
+            <div style="min-width:0;">
+              <p style="font-size:13px;font-weight:700;color:var(--text);">${other.title}</p>
+              <p style="font-size:12px;color:var(--text-muted);">Assigned to <strong>${otherInfo.person}</strong></p>
+            </div>
+          </div>
+          <span style="font-size:12px;font-weight:700;color:var(--sage-700);flex-shrink:0;">⇄ Swap</span>
+        `;
+        btn.addEventListener('click', () => performTaskSwap(dateISO, taskId, other.id));
+        swapList.appendChild(btn);
+      });
+
+      const memberList = document.getElementById('reassignMemberList');
+      memberList.innerHTML = '';
+      state.members.forEach((member) => {
+        const isCurrent = member === current.person;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isCurrent;
+        btn.className = 'option-member-btn';
+        btn.textContent = isCurrent ? `${member} (Current)` : `→ ${member}`;
+        if (!isCurrent) {
+          btn.addEventListener('click', () => performTaskReassign(dateISO, taskId, member));
+        }
+        memberList.appendChild(btn);
+      });
+
+      setSwapMode('swap');
+      document.getElementById('swapModal').classList.remove('hidden');
+    }
+
+    function closeSwapModal() {
+      document.getElementById('swapModal').classList.add('hidden');
+      swapModalContext = null;
+    }
+
+    function setSwapMode(mode) {
+      const isSwap = mode === 'swap';
+      document.getElementById('swapOptionsPanel').classList.toggle('hidden', !isSwap);
+      document.getElementById('reassignOptionsPanel').classList.toggle('hidden', isSwap);
+      document.getElementById('swapModeBtn').classList.toggle('active', isSwap);
+      document.getElementById('reassignModeBtn').classList.toggle('active', !isSwap);
+    }
+
+    function performTaskSwap(dateISO, taskAId, taskBId) {
+      const tasks = getTasksForDate(dateISO);
+      const taskA = tasks.find((t) => t.id === taskAId);
+      const taskB = tasks.find((t) => t.id === taskBId);
+      const assignments = getAssignmentsForDate(dateISO);
+      const base = getBaseAssignmentsForDate(dateISO);
+      const personA = assignments[taskAId].person;
+      const personB = assignments[taskBId].person;
+
+      if (!state.overrides) state.overrides = {};
+      if (!state.overrides[dateISO]) state.overrides[dateISO] = {};
+
+      state.overrides[dateISO][taskAId] = {
+        person: personB,
+        originalPerson: base[taskAId],
+        type: 'swapped',
+        swappedWithTaskId: taskBId,
+      };
+      state.overrides[dateISO][taskBId] = {
+        person: personA,
+        originalPerson: base[taskBId],
+        type: 'swapped',
+        swappedWithTaskId: taskAId,
+      };
+
+      saveState({ overrides: state.overrides });
+      renderAll();
+
+      const msg = `🔄 *Chore Swap (${state.houseName} - ${formatDateLabel(dateISO)})*\n` +
+        `• ${taskA.icon} ${taskA.title}: *${personB}* (was ${personA})\n` +
+        `• ${taskB.icon} ${taskB.title}: *${personA}* (was ${personB})`;
+
+      swapModalContext.lastSwapMessage = msg;
+      document.getElementById('swapCurrentPerson').textContent = personB;
+      document.getElementById('swapCurrentBadge').textContent = 'Swapped';
+      document.getElementById('swapCurrentBadge').classList.remove('hidden');
+      document.getElementById('undoSwapBtn').classList.remove('hidden');
+      document.getElementById('shareSwapWhatsAppBtn').classList.remove('hidden');
+      showToast(`Swapped ${personA} & ${personB}!`);
+    }
+
+    function performTaskReassign(dateISO, taskId, newPerson) {
+      const tasks = getTasksForDate(dateISO);
+      const task = tasks.find((t) => t.id === taskId);
+      const assignments = getAssignmentsForDate(dateISO);
+      const base = getBaseAssignmentsForDate(dateISO);
+      const oldPerson = assignments[taskId].person;
+
+      if (!state.overrides) state.overrides = {};
+      if (!state.overrides[dateISO]) state.overrides[dateISO] = {};
+
+      state.overrides[dateISO][taskId] = {
+        person: newPerson,
+        originalPerson: base[taskId],
+        type: 'reassigned',
+      };
+
+      saveState({ overrides: state.overrides });
+      renderAll();
+
+      const msg = `🔄 *Chore Change (${state.houseName} - ${formatDateLabel(dateISO)})*\n` +
+        `• ${task.icon} ${task.title}: *${newPerson}* is covering for ${oldPerson}`;
+
+      swapModalContext.lastSwapMessage = msg;
+      document.getElementById('swapCurrentPerson').textContent = newPerson;
+      document.getElementById('swapCurrentBadge').textContent = 'Changed';
+      document.getElementById('swapCurrentBadge').classList.remove('hidden');
+      document.getElementById('undoSwapBtn').classList.remove('hidden');
+      document.getElementById('shareSwapWhatsAppBtn').classList.remove('hidden');
+      showToast(`${task.title} reassigned to ${newPerson}`);
+    }
+
+    function undoTaskOverride(dateISO, taskId) {
+      if (!state.overrides || !state.overrides[dateISO]) return;
+      const ov = state.overrides[dateISO][taskId];
+      if (ov && ov.swappedWithTaskId && state.overrides[dateISO][ov.swappedWithTaskId]) {
+        delete state.overrides[dateISO][ov.swappedWithTaskId];
+      }
+      delete state.overrides[dateISO][taskId];
+      if (Object.keys(state.overrides[dateISO]).length === 0) {
+        delete state.overrides[dateISO];
+      }
+      saveState({ overrides: state.overrides });
+      renderAll();
+      closeSwapModal();
+      showToast('Task reset to original rotation');
+    }
+
+    // -------------------- Google Auth --------------------
+    async function handleGoogleLogin() {
+      if (!auth) {
+        showToast('Google Sign-In requires Firebase config when hosted.');
+        return;
+      }
+      try {
+        const provider = new GoogleAuthProvider();
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+        currentUser = user;
+
+        if (!state.adminEmail) {
+          state.adminEmail = user.email;
+          state.adminName = user.displayName || user.email;
+          state.adminPhoto = user.photoURL || '';
+          await saveState({
+            adminEmail: state.adminEmail,
+            adminName: state.adminName,
+            adminPhoto: state.adminPhoto,
+          });
+          showToast(`Welcome! You are now the Main Admin.`);
+        } else if (user.email.toLowerCase() === state.adminEmail.toLowerCase()) {
+          showToast('Signed in as Main Admin.');
+        } else {
+          showToast(`Only the Main Admin (${state.adminEmail}) can edit members.`);
+        }
+        evaluateAdminStatus();
+        renderAll();
+      } catch (err) {
+        showToast('Google Sign-In was cancelled or failed.');
+      }
+    }
+
+    async function handleSignOut() {
+      if (!auth) return;
+      try {
+        await signOut(auth);
+        await signInAnonymously(auth);
+        isAdmin = false;
+        showToast('Signed out of Admin mode.');
+        renderAll();
+      } catch (err) {
+        showToast('Failed to sign out.');
+      }
+    }
+
+    // -------------------- Rendering --------------------
+    function renderHeader() {
+      document.getElementById('headerHouseName').textContent = state.houseName;
+      document.getElementById('headerSubtitle').textContent = `${state.members.length} roommates · Fair round-robin`;
+
+      const btn = document.getElementById('adminToggleBtn');
+      const dot = document.getElementById('adminDot');
+      const avatar = document.getElementById('adminAvatar');
+      const label = document.getElementById('adminToggleLabel');
+
+      if (isAdmin && currentUser) {
+        btn.classList.add('is-admin');
+        dot.classList.add('hidden');
+        if (currentUser.photoURL) {
+          avatar.src = currentUser.photoURL;
+          avatar.classList.remove('hidden');
+        } else {
+          avatar.classList.add('hidden');
+        }
+        label.textContent = currentUser.displayName ? currentUser.displayName.split(' ')[0] : 'Admin';
+      } else {
+        btn.classList.remove('is-admin');
+        avatar.classList.add('hidden');
+        dot.classList.remove('hidden');
+        label.textContent = 'Admin Login';
+      }
+    }
+
+    function renderTabs() {
+      const views = { today: 'viewToday', schedule: 'viewSchedule', admin: 'viewAdmin' };
+      const tabs = { today: 'tabToday', schedule: 'tabSchedule', admin: 'tabAdmin' };
+      Object.keys(views).forEach((key) => {
+        document.getElementById(views[key]).classList.toggle('hidden', activeTab !== key);
+        document.getElementById(tabs[key]).classList.toggle('active', activeTab === key);
+      });
+    }
+
+    function renderToday() {
+      const todayISO = getTodayISO();
+      const tasks = getTasksForDate(todayISO);
+      const assignments = getAssignmentsForDate(todayISO);
+      const doneMap = (state.completions && state.completions[todayISO]) || {};
+
+      document.getElementById('todayDateLabel').textContent = formatDateLabel(todayISO);
+
+      const doneCount = tasks.filter((t) => doneMap[t.id]).length;
+      const total = tasks.length;
+      const pct = total ? Math.round((doneCount / total) * 100) : 0;
+      document.getElementById('todayProgressText').textContent = `${doneCount} / ${total} Done`;
+      document.getElementById('todayProgressFill').style.width = `${pct}%`;
+
+      const container = document.getElementById('todayTasksContainer');
+      container.innerHTML = '';
+
+      tasks.forEach((task) => {
+        const info = assignments[task.id] || { person: '—', isOverridden: false };
+        const isDone = Boolean(doneMap[task.id]);
+
+        const card = document.createElement('div');
+        card.className = `task-card${task.isBreadTeam ? ' is-bread' : ''}${isDone ? ' is-done' : ''}`;
+        card.innerHTML = `
+          <input type="checkbox" class="task-checkbox" ${isDone ? 'checked' : ''} aria-label="Mark ${task.title} done" />
+          <div class="task-icon" aria-hidden="true">${task.icon}</div>
+          <div class="task-body">
+            <div class="task-top-row">
+              <span class="task-title">${task.title}</span>
+              <span class="badge ${task.badgeClass}">${task.badge}</span>
+              ${info.isOverridden ? `<span class="badge badge-swapped">${info.type === 'swapped' ? 'Swapped' : 'Changed'}</span>` : ''}
+            </div>
+            <p class="task-subtitle">${task.subtitle}</p>
+            <div class="task-footer">
+              <span class="assignee-pill${info.isOverridden ? ' is-overridden' : ''}">👤 ${info.person}</span>
+              <button type="button" class="btn-swap">⇄ Swap / Change</button>
+            </div>
+          </div>
+        `;
+
+        card.querySelector('.task-checkbox').addEventListener('change', (e) => {
+          if (!state.completions[todayISO]) state.completions[todayISO] = {};
+          state.completions[todayISO][task.id] = e.target.checked;
+          saveState({ completions: state.completions });
+          renderToday();
+        });
+
+        card.querySelector('.btn-swap').addEventListener('click', () => openSwapModal(todayISO, task.id));
+        container.appendChild(card);
+      });
+    }
+
+    function renderSchedule() {
+      const container = document.getElementById('scheduleContainer');
+      container.innerHTML = '';
+
+      for (let i = 0; i < 7; i++) {
+        const iso = getDateISOOffset(i);
+        const tasks = getTasksForDate(iso);
+        const assignments = getAssignmentsForDate(iso);
+        const hasCleaning = tasks.length > DAILY_TASKS.length;
+
+        const dayCard = document.createElement('div');
+        dayCard.className = 'day-card';
+
+        const header = document.createElement('div');
+        header.className = 'day-card-header';
+        header.innerHTML = `
+          <span class="day-card-title">${formatDateLabel(iso)}</span>
+          ${hasCleaning ? '<span class="badge badge-twice">Cleaning Day</span>' : '<span class="badge badge-daily">Daily Only</span>'}
+        `;
+
+        const rows = document.createElement('div');
+        rows.className = 'day-card-rows';
+
+        tasks.forEach((task) => {
+          const info = assignments[task.id] || { person: '—', isOverridden: false };
+          const row = document.createElement('div');
+          row.className = 'schedule-row';
+          row.innerHTML = `
+            <div class="schedule-task">
+              <span>${task.icon}</span>
+              <span class="schedule-task-name">${task.title}</span>
+              ${info.isOverridden ? `<span class="badge badge-swapped">${info.type === 'swapped' ? 'Swapped' : 'Changed'}</span>` : ''}
+            </div>
+            <div class="schedule-right">
+              <span class="assignee-pill${info.isOverridden ? ' is-overridden' : ''}" style="font-size:12px;padding:3px 9px;">${info.person}</span>
+              <button type="button" class="btn-swap">Swap</button>
+            </div>
+          `;
+          row.querySelector('.btn-swap').addEventListener('click', () => openSwapModal(iso, task.id));
+          rows.appendChild(row);
+        });
+
+        dayCard.appendChild(header);
+        dayCard.appendChild(rows);
+        container.appendChild(dayCard);
+      }
+    }
+
+    function renderAdmin() {
+      document.getElementById('adminLockedNotice').classList.toggle('hidden', isAdmin);
+      const profileCard = document.getElementById('adminProfileCard');
+      if (isAdmin && currentUser) {
+        profileCard.classList.remove('hidden');
+        document.getElementById('adminProfileName').textContent = currentUser.displayName || 'Main Admin';
+        document.getElementById('adminProfileEmail').textContent = currentUser.email || '';
+        document.getElementById('adminProfilePhoto').src = currentUser.photoURL || 'https://placehold.co/80x80/dce8e0/2f553e?text=A';
+      } else {
+        profileCard.classList.add('hidden');
+      }
+
+      const houseInput = document.getElementById('houseNameInput');
+      houseInput.value = state.houseName;
+      houseInput.disabled = !isAdmin;
+
+      const newMemberInput = document.getElementById('newMemberInput');
+      newMemberInput.disabled = !isAdmin;
+      document.getElementById('addMemberBtn').disabled = !isAdmin;
+      document.getElementById('shuffleRotationBtn').disabled = !isAdmin;
+      document.getElementById('resetRotationBtn').disabled = !isAdmin;
+
+      document.getElementById('memberCountBadge').textContent = `${state.members.length} members`;
+
+      const memberList = document.getElementById('memberList');
+      memberList.innerHTML = '';
+      state.members.forEach((name, idx) => {
+        const item = document.createElement('div');
+        item.className = 'member-item';
+        item.innerHTML = `
+          <div class="member-name">
+            <span class="member-index">${idx + 1}</span>
+            <span>${name}</span>
+          </div>
+          ${isAdmin && state.members.length > 2 ? '<button type="button" class="btn btn-danger btn-sm">Remove</button>' : ''}
+        `;
+        const removeBtn = item.querySelector('button');
+        if (removeBtn) {
+          removeBtn.addEventListener('click', () => {
+            openConfirm(
+              `Remove ${name}?`,
+              `${name} will be removed from the house rotation and the schedule will rebalance immediately.`,
+              () => {
+                state.members.splice(idx, 1);
+                saveState({ members: state.members });
+                renderAll();
+                showToast(`Removed ${name}`);
+              }
+            );
+          });
+        }
+        memberList.appendChild(item);
+      });
+
+      const daysGrid = document.getElementById('daysGrid');
+      daysGrid.innerHTML = '';
+      DAY_NAMES.forEach((label, dow) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `day-toggle${state.twiceWeeklyDays.includes(dow) ? ' selected' : ''}`;
+        btn.textContent = label;
+        btn.disabled = !isAdmin;
+        btn.addEventListener('click', () => {
+          if (!isAdmin) return;
+          if (state.twiceWeeklyDays.includes(dow)) {
+            if (state.twiceWeeklyDays.length <= 1) {
+              showToast('Keep at least 1 cleaning day selected.');
+              return;
+            }
+            state.twiceWeeklyDays = state.twiceWeeklyDays.filter((d) => d !== dow);
+          } else {
+            state.twiceWeeklyDays.push(dow);
+          }
+          saveState({ twiceWeeklyDays: state.twiceWeeklyDays });
+          renderAll();
+        });
+        daysGrid.appendChild(btn);
+      });
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderTabs();
+      renderToday();
+      renderSchedule();
+      renderAdmin();
+    }
+
+    // -------------------- Event Listeners --------------------
+    document.getElementById('tabToday').addEventListener('click', () => { activeTab = 'today'; renderTabs(); });
+    document.getElementById('tabSchedule').addEventListener('click', () => { activeTab = 'schedule'; renderTabs(); });
+    document.getElementById('tabAdmin').addEventListener('click', () => { activeTab = 'admin'; renderTabs(); });
+
+    document.getElementById('adminToggleBtn').addEventListener('click', () => {
+      if (isAdmin) {
+        activeTab = 'admin';
+        renderTabs();
+      } else {
+        handleGoogleLogin();
+      }
+    });
+    document.getElementById('bannerGoogleLoginBtn').addEventListener('click', handleGoogleLogin);
+    document.getElementById('signOutBtn').addEventListener('click', handleSignOut);
+
+    document.getElementById('shareTodayWaBtn').addEventListener('click', () => {
+      const text = buildDailyWhatsAppText(getTodayISO());
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    });
+    document.getElementById('copyTodayBtn').addEventListener('click', () => {
+      copyTextToClipboard(buildDailyWhatsAppText(getTodayISO()));
+    });
+    document.getElementById('shareWeekWaBtn').addEventListener('click', () => {
+      const text = buildWeeklyWhatsAppText();
+      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
+    });
+    document.getElementById('copyWeekBtn').addEventListener('click', () => {
+      copyTextToClipboard(buildWeeklyWhatsAppText());
+    });
+    document.getElementById('copyLinkBtn').addEventListener('click', () => {
+      const shareUrl = `${window.location.origin}${window.location.pathname}?house=${encodeURIComponent(houseId)}`;
+      copyTextToClipboard(shareUrl);
+    });
+
+    document.getElementById('addMemberForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!isAdmin) return;
+      const input = document.getElementById('newMemberInput');
+      const name = input.value.trim();
+      if (!name) return;
+      if (state.members.some((m) => m.toLowerCase() === name.toLowerCase())) {
+        showToast('That roommate is already in the list.');
+        return;
+      }
+      state.members.push(name);
+      input.value = '';
+      saveState({ members: state.members });
+      renderAll();
+      showToast(`Added ${name} to the house!`);
+    });
+
+    document.getElementById('houseNameInput').addEventListener('change', (e) => {
+      if (!isAdmin) return;
+      const val = e.target.value.trim();
+      if (val) {
+        state.houseName = val;
+        saveState({ houseName: state.houseName });
+        renderHeader();
+        showToast('House name updated');
+      }
+    });
+
+    document.getElementById('shuffleRotationBtn').addEventListener('click', () => {
+      if (!isAdmin) return;
+      for (let i = state.members.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [state.members[i], state.members[j]] = [state.members[j], state.members[i]];
+      }
+      saveState({ members: state.members });
+      renderAll();
+      showToast('Roommate order shuffled!');
+    });
+
+    document.getElementById('resetRotationBtn').addEventListener('click', () => {
+      if (!isAdmin) return;
+      openConfirm(
+        'Reset rotation to today?',
+        'This sets today as Day 1 of the cycle and clears completions and overrides.',
+        () => {
+          state.startDate = getTodayISO();
+          state.completions = {};
+          state.overrides = {};
+          saveState({ startDate: state.startDate, completions: {}, overrides: {} });
+          renderAll();
+          showToast('Rotation reset to Day 1');
+        }
+      );
+    });
+
+    // Swap modal listeners
+    document.getElementById('swapModalCloseBtn').addEventListener('click', closeSwapModal);
+    document.getElementById('swapModal').addEventListener('click', (e) => {
+      if (e.target.id === 'swapModal') closeSwapModal();
+    });
+    document.getElementById('swapModeBtn').addEventListener('click', () => setSwapMode('swap'));
+    document.getElementById('reassignModeBtn').addEventListener('click', () => setSwapMode('reassign'));
+    document.getElementById('undoSwapBtn').addEventListener('click', () => {
+      if (swapModalContext) undoTaskOverride(swapModalContext.dateISO, swapModalContext.taskId);
+    });
+    document.getElementById('shareSwapWhatsAppBtn').addEventListener('click', () => {
+      if (swapModalContext && swapModalContext.lastSwapMessage) {
+        window.open(`https://wa.me/?text=${encodeURIComponent(swapModalContext.lastSwapMessage)}`, '_blank', 'noopener,noreferrer');
+      }
+    });
+
+    // Confirm modal listeners
+    document.getElementById('confirmCloseBtn').addEventListener('click', closeConfirm);
+    document.getElementById('confirmCancelBtn').addEventListener('click', closeConfirm);
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      const fn = confirmCallback;
+      closeConfirm();
+      if (fn) fn();
+    });
+
+    // Start app
+    renderAll();
+    initFirebase();
+  </script>
+</body>
+</html>
+```
