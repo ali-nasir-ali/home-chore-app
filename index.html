@@ -944,12 +944,6 @@
             <p id="headerSubtitle" class="brand-subtitle">Loading household...</p>
           </div>
         </div>
-
-        <button id="adminToggleBtn" type="button" class="admin-btn">
-          <img id="adminAvatar" class="admin-avatar hidden" src="" alt="" />
-          <span id="adminDot" class="admin-dot"></span>
-          <span id="adminToggleLabel">Admin Login</span>
-        </button>
       </div>
 
       <nav class="tabs-bar" aria-label="Primary navigation">
@@ -1012,26 +1006,6 @@
 
     <!-- ==================== MEMBERS & ADMIN VIEW ==================== -->
     <section id="viewAdmin" class="panel hidden">
-      <!-- Locked Banner -->
-      <div id="adminLockedNotice" class="banner-warning">
-        <span>🔒 <strong>Admin access required.</strong> Sign in with Google as the Main Admin to add/remove roommates, rename the house, or change cleaning days.</span>
-        <button id="bannerGoogleLoginBtn" type="button" class="btn btn-secondary btn-sm">
-          Sign in with Google
-        </button>
-      </div>
-
-      <!-- Signed-in Profile Card -->
-      <div id="adminProfileCard" class="card profile-card hidden">
-        <div class="profile-info">
-          <img id="adminProfilePhoto" class="profile-photo" src="" alt="Admin" />
-          <div class="brand-text">
-            <p id="adminProfileName" class="profile-name">Main Admin</p>
-            <p id="adminProfileEmail" class="profile-email"></p>
-          </div>
-        </div>
-        <button id="signOutBtn" type="button" class="btn btn-secondary btn-sm">Sign Out</button>
-      </div>
-
       <!-- Share House Link -->
       <div class="card form-group">
         <span class="form-label">Shareable House Link (for WhatsApp Group)</span>
@@ -1152,23 +1126,6 @@
 
   <!-- ==================== APPLICATION SCRIPT ==================== -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import {
-      getAuth,
-      GoogleAuthProvider,
-      signInWithPopup,
-      signInWithCustomToken,
-      signInAnonymously,
-      signOut,
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore,
-      doc,
-      setDoc,
-      onSnapshot
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
     const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     const FULL_DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -1213,25 +1170,13 @@
       twiceWeeklyDays: [1, 4], // Mon & Thu
       completions: {},
       overrides: {},
-      adminEmail: null,
-      adminName: null,
-      adminPhoto: null,
     };
 
     let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
-    let currentUser = null;
-    let isAdmin = false;
     let activeTab = 'today';
     let swapModalContext = null;
     let confirmCallback = null;
     let toastTimer = null;
-
-    // Firebase Setup (uses environment config when available, localStorage fallback otherwise)
-    let app = null;
-    let auth = null;
-    let db = null;
-    let houseDocRef = null;
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'choreshare-default';
 
     // Read house ID from URL query or hash so WhatsApp links share the same household
     const urlParams = new URLSearchParams(window.location.search);
@@ -1266,80 +1211,8 @@
 
     loadLocalFallback();
 
-    async function initFirebase() {
-      if (typeof __firebase_config === 'undefined') {
-        // Running standalone without Firebase config: allow local fallback mode
-        renderAll();
-        return;
-      }
-      try {
-        const firebaseConfig = typeof __firebase_config === 'string'
-          ? JSON.parse(__firebase_config)
-          : __firebase_config;
-        app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
-        houseDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'houses', houseId);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-
-        onAuthStateChanged(auth, (user) => {
-          currentUser = user;
-          evaluateAdminStatus();
-          renderAll();
-        });
-
-        onSnapshot(
-          houseDocRef,
-          (snap) => {
-            if (snap.exists()) {
-              const data = snap.data();
-              state = {
-                ...DEFAULT_STATE,
-                ...data,
-                members: Array.isArray(data.members) && data.members.length >= 2 ? data.members : DEFAULT_STATE.members,
-                twiceWeeklyDays: Array.isArray(data.twiceWeeklyDays) ? data.twiceWeeklyDays : [1, 4],
-                completions: data.completions || {},
-                overrides: data.overrides || {},
-              };
-              saveLocalFallback();
-              evaluateAdminStatus();
-              renderAll();
-            } else if (auth.currentUser) {
-              setDoc(houseDocRef, state).catch(() => {});
-            }
-          },
-          () => {
-            showToast('Offline mode: showing saved schedule.');
-          }
-        );
-      } catch (err) {
-        console.error('Firebase init error:', err);
-        renderAll();
-      }
-    }
-
-    function evaluateAdminStatus() {
-      const isGoogleUser = Boolean(currentUser && !currentUser.isAnonymous && currentUser.email);
-      if (isGoogleUser && state.adminEmail && currentUser.email.toLowerCase() === state.adminEmail.toLowerCase()) {
-        isAdmin = true;
-      } else {
-        isAdmin = false;
-      }
-    }
-
-    async function saveState(partial) {
+    function saveState() {
       saveLocalFallback();
-      if (!db || !houseDocRef || !auth?.currentUser) return;
-      try {
-        await setDoc(houseDocRef, partial || state, { merge: true });
-      } catch (err) {
-        showToast('Saved locally. Cloud sync unavailable.');
-      }
     }
 
     // -------------------- Strict Round-Robin Rotation --------------------
@@ -1702,16 +1575,16 @@
         if (currentUser.photoURL) {
           avatar.src = currentUser.photoURL;
           avatar.classList.remove('hidden');
-        } else {
-          avatar.classList.add('hidden');
-        }
-        label.textContent = currentUser.displayName ? currentUser.displayName.split(' ')[0] : 'Admin';
-      } else {
-        btn.classList.remove('is-admin');
-        avatar.classList.add('hidden');
-        dot.classList.remove('hidden');
-        label.textContent = 'Admin Login';
-      }
+      saveState();
+      renderAll();
+      closeSwapModal();
+      showToast('Task reset to original rotation');
+    }
+
+    // -------------------- Rendering --------------------
+    function renderHeader() {
+      document.getElementById('headerHouseName').textContent = state.houseName;
+      document.getElementById('headerSubtitle').textContent = `${state.members.length} roommates · Fair round-robin`;
     }
 
     function renderTabs() {
@@ -1824,26 +1697,15 @@
     }
 
     function renderAdmin() {
-      document.getElementById('adminLockedNotice').classList.toggle('hidden', isAdmin);
-      const profileCard = document.getElementById('adminProfileCard');
-      if (isAdmin && currentUser) {
-        profileCard.classList.remove('hidden');
-        document.getElementById('adminProfileName').textContent = currentUser.displayName || 'Main Admin';
-        document.getElementById('adminProfileEmail').textContent = currentUser.email || '';
-        document.getElementById('adminProfilePhoto').src = currentUser.photoURL || 'https://placehold.co/80x80/dce8e0/2f553e?text=A';
-      } else {
-        profileCard.classList.add('hidden');
-      }
-
       const houseInput = document.getElementById('houseNameInput');
       houseInput.value = state.houseName;
-      houseInput.disabled = !isAdmin;
+      houseInput.disabled = false;
 
       const newMemberInput = document.getElementById('newMemberInput');
-      newMemberInput.disabled = !isAdmin;
-      document.getElementById('addMemberBtn').disabled = !isAdmin;
-      document.getElementById('shuffleRotationBtn').disabled = !isAdmin;
-      document.getElementById('resetRotationBtn').disabled = !isAdmin;
+      newMemberInput.disabled = false;
+      document.getElementById('addMemberBtn').disabled = false;
+      document.getElementById('shuffleRotationBtn').disabled = false;
+      document.getElementById('resetRotationBtn').disabled = false;
 
       document.getElementById('memberCountBadge').textContent = `${state.members.length} members`;
 
@@ -1857,7 +1719,7 @@
             <span class="member-index">${idx + 1}</span>
             <span>${name}</span>
           </div>
-          ${isAdmin && state.members.length > 2 ? '<button type="button" class="btn btn-danger btn-sm">Remove</button>' : ''}
+          ${state.members.length > 2 ? '<button type="button" class="btn btn-danger btn-sm">Remove</button>' : ''}
         `;
         const removeBtn = item.querySelector('button');
         if (removeBtn) {
@@ -1867,7 +1729,7 @@
               `${name} will be removed from the house rotation and the schedule will rebalance immediately.`,
               () => {
                 state.members.splice(idx, 1);
-                saveState({ members: state.members });
+                saveState();
                 renderAll();
                 showToast(`Removed ${name}`);
               }
@@ -1884,9 +1746,7 @@
         btn.type = 'button';
         btn.className = `day-toggle${state.twiceWeeklyDays.includes(dow) ? ' selected' : ''}`;
         btn.textContent = label;
-        btn.disabled = !isAdmin;
         btn.addEventListener('click', () => {
-          if (!isAdmin) return;
           if (state.twiceWeeklyDays.includes(dow)) {
             if (state.twiceWeeklyDays.length <= 1) {
               showToast('Keep at least 1 cleaning day selected.');
@@ -1896,7 +1756,7 @@
           } else {
             state.twiceWeeklyDays.push(dow);
           }
-          saveState({ twiceWeeklyDays: state.twiceWeeklyDays });
+          saveState();
           renderAll();
         });
         daysGrid.appendChild(btn);
@@ -1915,17 +1775,6 @@
     document.getElementById('tabToday').addEventListener('click', () => { activeTab = 'today'; renderTabs(); });
     document.getElementById('tabSchedule').addEventListener('click', () => { activeTab = 'schedule'; renderTabs(); });
     document.getElementById('tabAdmin').addEventListener('click', () => { activeTab = 'admin'; renderTabs(); });
-
-    document.getElementById('adminToggleBtn').addEventListener('click', () => {
-      if (isAdmin) {
-        activeTab = 'admin';
-        renderTabs();
-      } else {
-        handleGoogleLogin();
-      }
-    });
-    document.getElementById('bannerGoogleLoginBtn').addEventListener('click', handleGoogleLogin);
-    document.getElementById('signOutBtn').addEventListener('click', handleSignOut);
 
     document.getElementById('shareTodayWaBtn').addEventListener('click', () => {
       const text = buildDailyWhatsAppText(getTodayISO());
@@ -1948,7 +1797,6 @@
 
     document.getElementById('addMemberForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      if (!isAdmin) return;
       const input = document.getElementById('newMemberInput');
       const name = input.value.trim();
       if (!name) return;
@@ -1958,35 +1806,32 @@
       }
       state.members.push(name);
       input.value = '';
-      saveState({ members: state.members });
+      saveState();
       renderAll();
       showToast(`Added ${name} to the house!`);
     });
 
     document.getElementById('houseNameInput').addEventListener('change', (e) => {
-      if (!isAdmin) return;
       const val = e.target.value.trim();
       if (val) {
         state.houseName = val;
-        saveState({ houseName: state.houseName });
+        saveState();
         renderHeader();
         showToast('House name updated');
       }
     });
 
     document.getElementById('shuffleRotationBtn').addEventListener('click', () => {
-      if (!isAdmin) return;
       for (let i = state.members.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [state.members[i], state.members[j]] = [state.members[j], state.members[i]];
       }
-      saveState({ members: state.members });
+      saveState();
       renderAll();
       showToast('Roommate order shuffled!');
     });
 
     document.getElementById('resetRotationBtn').addEventListener('click', () => {
-      if (!isAdmin) return;
       openConfirm(
         'Reset rotation to today?',
         'This sets today as Day 1 of the cycle and clears completions and overrides.',
@@ -1994,7 +1839,7 @@
           state.startDate = getTodayISO();
           state.completions = {};
           state.overrides = {};
-          saveState({ startDate: state.startDate, completions: {}, overrides: {} });
+          saveState();
           renderAll();
           showToast('Rotation reset to Day 1');
         }
@@ -2028,7 +1873,6 @@
 
     // Start app
     renderAll();
-    initFirebase();
   </script>
 </body>
 </html>
